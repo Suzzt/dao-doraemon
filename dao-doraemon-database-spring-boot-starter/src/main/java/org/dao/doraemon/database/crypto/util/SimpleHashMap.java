@@ -14,11 +14,18 @@ import java.util.Arrays;
  * 并不会出现错误。之前是使用 ConcurrentHashMap 后边我感觉它要加锁，对性能有影响，所以想这种全局的缓存
  * 我觉得使用 SimpleHashMap 是比较合适的
  *
+ * @deprecated 已改用 {@link java.util.concurrent.ConcurrentHashMap}.
+ * 说明: 在"缓存无状态策略实例"这个用法下本类确实不会出正确性问题, 类注释的分析是对的;
+ * 但放弃 ConcurrentHashMap 的理由不成立 —— CHM 的 get 是完全无锁的 volatile 读.
+ * 另外本类是 public 的, 而 buckets 的普通数组写 + 非 final 的 Entry.value 属于非安全发布,
+ * 一旦被用于缓存有状态对象就会踩坑; 构造器也未校验 tableSize 是 2 的幂(传 100 会让散列分布坏掉).
+ *
  * @param <K>
  * @param <V>
  * @author wuzhenhong
  * @since 1.0
  */
+@Deprecated
 public class SimpleHashMap<K, V> {
 
     public final static int DEFAULT_SIZE = 8192;

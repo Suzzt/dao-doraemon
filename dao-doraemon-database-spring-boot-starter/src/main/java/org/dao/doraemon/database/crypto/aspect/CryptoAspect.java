@@ -1,17 +1,20 @@
 package org.dao.doraemon.database.crypto.aspect;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Parameter;
-import java.util.Objects;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.Signature;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.dao.doraemon.database.crypto.annotated.Crypto;
-import org.dao.doraemon.database.crypto.util.MetaObjectCryptoUtil;
+import org.dao.doraemon.database.crypto.annotated.CryptoNecessary;
+import org.dao.doraemon.database.crypto.util.ParameterCryptoUtil;
 
 /**
+ * 对标了 {@link CryptoNecessary} 的类, 把方法上标了 {@link Crypto} 的 String 参数加密后再进入方法体.
+ * <p>
+ * 注意: 若同一个值在本切面加密后又传给同样标了 {@link Crypto} 的 mapper 方法参数, 会被加密两次,
+ * 导致等值查询查不到数据. 两处只应择一使用.
+ *
  * @author wuzhenhong
  * @since 1.0
  */
@@ -23,21 +26,7 @@ public class CryptoAspect {
         Object[] args = joinPoint.getArgs();
         Signature signature = joinPoint.getSignature();
         if (signature instanceof MethodSignature) {
-            MethodSignature methodSignature = (MethodSignature) signature;
-            Method method = methodSignature.getMethod();
-            Parameter[] parameters = method.getParameters();
-            if (Objects.nonNull(parameters)) {
-                int index = 0;
-                for (Parameter parameter : parameters) {
-                    Crypto enOrDecrypt = parameter.getAnnotation(Crypto.class);
-                    Object value = args[index];
-                    if (Objects.nonNull(enOrDecrypt) && value instanceof String) {
-                        args[index] = MetaObjectCryptoUtil.encryptNess(enOrDecrypt, (String) value);
-
-                    }
-                    index++;
-                }
-            }
+            ParameterCryptoUtil.encryptArgs(((MethodSignature) signature).getMethod(), args);
         }
         return joinPoint.proceed(args);
     }
